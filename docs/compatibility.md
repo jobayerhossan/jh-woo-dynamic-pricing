@@ -1,6 +1,6 @@
-# Compatibility status
-Development targets: PHP 8.2–8.4, WP 6.8+, WooCommerce 10+. These minimums are provisional, pending testing. Current recommended hosting: https://woocommerce.com/document/server-requirements/
+# Compatibility
+Minimum supported versions: PHP 8.2, WordPress 6.8.3, WooCommerce 10.0.4. Runtime smoke tests on WordPress 6.8.3 / WooCommerce 10.0.4 and WordPress 7.2 / WooCommerce 11.4.1, both using PHP 8.2.4. Pure PHP checks target 8.2–8.4.
 
-Verified on an isolated WordPress 7.2 / WooCommerce 11.4.1 / PHP 8.2.4 store: Storefront 4.6.2 and Twenty Twenty-Five 1.5, plugin activation, classic cart/checkout rendering, Cart/Checkout Blocks pricing and savings, guest Store API checkout, HPOS order metadata, simple/variation quantities, coupon and sale policies and one tax-exclusive rate. Pure engine tests and lint ran in PHP 8.2–8.4 CI. See the [testing report](testing-report.md) for precise scope and remaining gates.
+Verified on the newer isolated store: Storefront and Twenty Twenty-Five, Classic and Block cart/checkout rendering, guest Store API checkout, HPOS order metadata, variation aggregation, coupon and sale policies, tax-exclusive rate, restored cart sessions. HPOS and Cart/Checkout Blocks compatibility are declared. The native pricing table block and shortcode are available for custom templates.
 
-HPOS and Cart/Checkout Blocks compatibility declarations remain intentionally withheld until stable release QA is complete. Product tables use WooCommerce template hooks; custom templates may require the shortcode. Multi-currency and other pricing plugins are not verified. No universal theme/plugin compatibility claim.
+Multi-currency, external pricing plugins, subscriptions, bundles, payment gateway extensions and arbitrary theme combinations have not been verified. Test in staging before live deployment. See [testing report](testing-report.md).

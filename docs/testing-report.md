@@ -1,5 +1,5 @@
-# Testing report — development preview 0.1.0
-Date: 2026-12-26 (Asia/Dhaka). This is not a stable release certification.
+# Testing report — v1.0.0
+Date: 2026-12-26 (Asia/Dhaka). Smoke and regression coverage, not a universal compatibility certification.
 
 ## Automated checks
 GitHub Actions [run 51847842017](https://github.com/jobayerhossan/jh-woo-dynamic-pricing/actions/runs/51847842017) completed successfully on PHP 8.2, 8.3 and 8.4: PHP syntax, pure PHP engine suite, JavaScript syntax, ZIP packaging and artifact upload. Engine suite and PHP lint also passed on the connected Mac after UI refinements. Local ZIP integrity passed.
@@ -32,9 +32,13 @@ Disposable local test store, never a client site: WordPress 7.2, WooCommerce 11.
 
 Browser screenshot evidence is in [screenshots](screenshots/). Original mobile full-page screenshots had a stitching issue; replaced with viewport captures. Screenshots feature placeholder product imagery and fictional catalog data.
 
-## Not yet verified / release blockers
-- Full role/capability negative tests, CSRF/import fuzzing, concurrency, upgrade/uninstall and data retention, session persistence after browser restart, taxes inclusive and rounding edge cases, multiple currencies.
-- Classic checkout actual order submission, logged-in checkout end-to-end, all block product template placements, AJAX mini-cart updates.
-- Formal WordPress Coding Standards (PHPCS), dependency/workflow security review, accessibility audit and performance benchmarks.
-- Compatibility across proposed minimum versions; this report verifies only the exact WooCommerce/WordPress runtime listed above.
-- Release approval, official compatibility declarations, native Gutenberg block, marketing banners and production-grade portfolio imagery.
+## Release verification
+- PHP engine and regression checks, syntax, JavaScript checks, deterministic ZIP and SHA-256 verification passed locally. WordPress Coding Standards scan passed with documented PSR-4 filename and docblock style exceptions; output escaping and input validation addressed.
+- Actual WooCommerce 10.0.4 / WordPress 6.8.3 isolated store: activation, simple quantity pricing and restoration, repeated calculations, variation aggregation, and order metadata tests passed.
+- Atomic settings/rule updates reject stale snapshots; malformed import and invalid nonce rejected; subscriber writes and search denied; restored guest cart re-priced after disabling rule; native block registration verified.
+- Scoped axe WCAG A/AA checks passed on overview, rules, rule editor, settings, tools and mobile product pricing table after correcting a diagnostics label. Automated accessibility scan is not a complete manual accessibility audit.
+- 500 rules × 100 lines benchmark: under 100 ms in observed local runs; not an end-to-end page load benchmark.
+
+## Remaining coverage
+- Broader tax-inclusive/rounding scenarios, logged-in/Classic checkout order submission, third-party gateway and currency extensions, arbitrary themes and mini-cart integrations are not comprehensively tested.
+- Verify rules on a staging copy before activating in production. WordPress.org submission and recorded marketing demo are outside this release.

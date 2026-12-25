@@ -1,13 +1,15 @@
-# Roadmap to v1.0.0
-- [x] 1. Repository and architecture
-- [x] 2. Pure pricing engine, validation, initial tests
-- [x] 3–4. Dashboard, rules management and editor, simulator (preview)
-- [x] 5. Product price table and variation support (classic and tested block theme)
-- [x] 6. Cart and checkout integration (preview; real Store API order and both cart/checkout UIs verified)
-- [x] 7. Settings, import/export, diagnostics (preview; further edge tests needed)
-- [ ] 8. Formal security, WPCS, performance review and concurrency hardening
-- [ ] 9. Complete QA across runtime versions, eligibility, checkout variations, accessibility and additional tax/session cases
-- [ ] 10. Production documentation, release gating and maintainer approval; preview ZIP and CI ready
-- [ ] 11. Portfolio banners, final polish and imagery; actual interface screenshots and demo outline available
+# Roadmap
 
-No v1.0.0 tag or release until the maintainer approves and required tests pass.
+## v1.0.0 — first public release
+- [x] Pricing engine, validated rules and targeting
+- [x] Dashboard, rule editor, simulator, settings, JSON tools
+- [x] Product displays, shortcode and native block
+- [x] Classic and Block cart/checkout runtime smoke tests, HPOS order metadata
+- [x] Concurrency, input bounds, security and performance checks
+- [x] Documentation, installable ZIP and release workflow
+- [x] Actual interface screenshots and demo outline
+
+## Future improvements
+- Expanded automated checkout, gateway and extension coverage
+- Broader accessibility audits, localization and theme testing
+- Portfolio banners and recorded demo video

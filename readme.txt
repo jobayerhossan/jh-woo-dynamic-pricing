@@ -1,27 +1,28 @@
 === JH Dynamic Pricing & Bulk Discounts for WooCommerce ===
 Contributors: jobayerhossan
 Tags: woocommerce, bulk discounts, dynamic pricing, quantity discounts
-Requires at least: 6.8
+Requires at least: 6.8.3
+Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: trunk
+Stable tag: 1.0.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
 Create quantity-based pricing rules for WooCommerce.
 
 == Description ==
-Development preview. Not yet approved for production or WordPress.org submission.
+First public GitHub release. Requires WooCommerce 10.0.4 or newer.
 Configure percentage, fixed amount, or fixed unit price tiers, targeting, customer eligibility and schedule. Manage rules and preview pricing in the store admin.
 
 == Installation ==
-Install on an isolated test store with WooCommerce active. Upload the packaged plugin ZIP and activate. Open WooCommerce > Dynamic Pricing.
+Verify on a staging store with WooCommerce active. Upload the packaged plugin ZIP and activate. Open WooCommerce > Dynamic Pricing.
 
 == Frequently Asked Questions ==
 = Can discounts stack? =
 Only one rule is selected for each cart item. Coupon behavior is configurable.
 = Is this production-ready? =
-Not yet. Real WooCommerce integration tests and security review remain required.
+The first public release has undergone automated and WooCommerce runtime tests. Verify compatibility with your own extensions and checkout on staging.
 
 == Changelog ==
-= 0.1.0 =
-Initial development preview.
+= 1.0.0 =
+First public release with quantity rules, product displays, native block, cart pricing, admin simulator, import/export and concurrency safeguards.
