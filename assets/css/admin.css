@@ -3,3 +3,7 @@
 @media(max-width:1050px){.jh-stats{grid-template-columns:repeat(2,1fr)}.jh-editor-grid,.jh-overview-grid{grid-template-columns:1fr}.jh-preview{position:static}}
 @media(max-width:600px){.jh-main,.jh-head{padding:16px}.jh-tabs{padding:0 16px;gap:15px}.jh-wdp{margin-right:10px}.jh-card{padding:16px}.jh-two{grid-template-columns:1fr}.jh-stats{gap:8px}.jh-stats strong{font-size:26px}.jh-tier-row{grid-template-columns:repeat(3,minmax(0,1fr)) 28px;gap:4px}.jh-tier-row input{padding:5px!important}.jh-head-links{font-size:12px}.jh-wdp h1{font-size:19px}.jh-wdp h2{font-size:22px}.jh-button{font-size:13px}}
 @media(prefers-reduced-motion:reduce){.jh-wdp *{transition:none!important;scroll-behavior:auto!important}}
+.jh-wdp .jh-toggle input{appearance:none;-webkit-appearance:none;position:relative;width:38px;height:22px;border:1px solid #94a3b8;border-radius:20px;background:#e2e8f0;flex:0 0 auto;cursor:pointer;box-shadow:none}
+.jh-wdp .jh-toggle input::before{content:"";position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#64748b;margin:0}
+.jh-wdp .jh-toggle input:checked{background:#047857;border-color:#047857}.jh-wdp .jh-toggle input:checked::before{background:#fff;left:19px}
+.jh-wdp .jh-role-list .jh-toggle input{appearance:auto;width:18px;height:18px;border:initial}.jh-wdp .jh-role-list .jh-toggle input::before{content:none}

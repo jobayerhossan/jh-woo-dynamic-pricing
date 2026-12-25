@@ -230,7 +230,17 @@ final class Screen {
         $this->select('rule[target]','Applies to',$r['target'],array('all'=>'All products','products'=>'Selected products','variations'=>'Selected variations','categories'=>'Categories','tags'=>'Tags'));
         foreach(array('products'=>'Products','variations'=>'Variations','categories'=>'Categories','tags'=>'Product tags','exclude_products'=>'Excluded products','exclude_categories'=>'Excluded categories') as $k=>$label) {
             echo '<div class="jh-picker" data-kind="'.esc_attr($k).'"><label>'.esc_html($label).'<input type="search" placeholder="Search by name" class="jh-search"></label><div class="jh-results" aria-live="polite"></div><div class="jh-selected">';
-            foreach ($r[$k] as $v) echo '<button type="button" class="jh-chip" data-id="'.esc_attr($v).'">#'.esc_html($v).' ×<input type="hidden" name="rule['.esc_attr($k).'][]" value="'.esc_attr($v).'"></button>';
+            foreach ($r[$k] as $v) {
+                $label = '#' . $v;
+                if (in_array($k,array('categories','exclude_categories','tags'),true)) {
+                    $term=get_term($v,'tags'===$k?'product_tag':'product_cat');
+                    if ($term && !is_wp_error($term)) $label=$term->name;
+                } else {
+                    $selected_product=wc_get_product($v);
+                    if ($selected_product) $label=$selected_product->get_name();
+                }
+                echo '<button type="button" class="jh-chip" aria-label="'.esc_attr('Remove '.$label).'" data-id="'.esc_attr($v).'">'.esc_html($label).' ×<input type="hidden" name="rule['.esc_attr($k).'][]" value="'.esc_attr($v).'"></button>';
+            }
             echo '</div></div>';
         }
         $this->select('rule[mode]','Quantity calculation',$r['mode'],array('product'=>'Individual purchasable product','variation'=>'Individual variation','parent'=>'Combined variations of the same parent','rule'=>'All eligible products in rule'));

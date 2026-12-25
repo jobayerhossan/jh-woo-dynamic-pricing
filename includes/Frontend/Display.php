@@ -46,18 +46,25 @@ final class Display {
         $html='<section class="jh-wdp-tiers '.esc_attr($s['compact']?'jh-wdp-compact':'').'" style="--jh-wdp-accent:'.esc_attr($s['accent']).'"><h3>'.esc_html($s['heading']).'</h3>';
         foreach ($eligible as $rule) {
             $estimated=count($eligible)>1 || in_array($rule['mode'],array('parent','rule'),true) || 'skip'===$s['coupons'];
-            $html.='<div class="jh-wdp-rule"><strong>'.esc_html($rule['name']).'</strong>';
+            $html.='<div class="jh-wdp-rule">';
             if ($estimated) $html.='<p class="jh-wdp-estimate">'.esc_html__('Estimated pricing — final eligibility is determined in your cart.','jh-woo-dynamic-pricing').'</p>';
             $cards='cards'===$s['style'];
             $html.=$cards?'<div class="jh-wdp-cards">':'<table><thead><tr><th>'.esc_html__('Quantity','jh-woo-dynamic-pricing').'</th><th>'.esc_html__('Unit price','jh-woo-dynamic-pricing').'</th>'.($s['discount_column']?'<th>'.esc_html__('Discount','jh-woo-dynamic-pricing').'</th>':'').'</tr></thead><tbody>';
+            $display_tiers=array(); $next=1;
             foreach ($rule['tiers'] as $tier) {
-                $unit=Engine::price($item['base'],$rule['type'],$tier['value'],wc_get_price_decimals());
+                if ($tier['min']>$next) $display_tiers[]=array('min'=>$next,'max'=>$tier['min']-1,'value'=>0,'regular'=>true);
+                $display_tiers[]=$tier;
+                $next=null===$tier['max']?null:$tier['max']+1;
+            }
+            if (null!==$next) $display_tiers[]=array('min'=>$next,'max'=>null,'value'=>0,'regular'=>true);
+            foreach ($display_tiers as $tier) {
+                $unit=!empty($tier['regular'])?$item['base']:Engine::price($item['base'],$rule['type'],$tier['value'],wc_get_price_decimals());
                 $old=wc_get_price_to_display($product,array('price'=>$item['base']));
                 $new=wc_get_price_to_display($product,array('price'=>$unit));
                 $range=$tier['min'].(null===$tier['max']?'+':'–'.$tier['max']);
                 $price=($s['original']?'<del>'.wc_price($old).'</del> ':'').wc_price($new);
-                $save=$s['savings']?'<small>'.sprintf(esc_html__('Save %s per unit','jh-woo-dynamic-pricing'),wc_price(max(0,$old-$new))).'</small>':'';
-                $discount='percent'===$rule['type']?esc_html($tier['value'].'%'):wc_price(max(0,$old-$new));
+                $save=$s['savings'] && $new<$old?'<small>'.sprintf(esc_html__('Save %s per unit','jh-woo-dynamic-pricing'),wc_price(max(0,$old-$new))).'</small>':'';
+                $discount=!empty($tier['regular'])?esc_html__('Regular price','jh-woo-dynamic-pricing'):('percent'===$rule['type']?esc_html($tier['value'].'%'):wc_price(max(0,$old-$new)));
                 $attr=' data-min="'.esc_attr($tier['min']).'" data-max="'.esc_attr($tier['max']??'').'"';
                 $html.=$cards?'<div class="jh-wdp-tier"'.$attr.'><span>'.esc_html($range).'</span><strong>'.$price.'</strong>'.$save.'</div>':'<tr class="jh-wdp-tier"'.$attr.'><td>'.esc_html($range).'</td><td>'.$price.$save.'</td>'.($s['discount_column']?'<td>'.$discount.'</td>':'').'</tr>';
             }
