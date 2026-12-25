@@ -4,7 +4,7 @@
 
 Reward shoppers for buying more with quantity thresholds, percentage discounts, fixed amount discounts, or fixed unit prices.
 
-> **v1.0.0** — first public release. Always verify pricing and checkout on staging before deploying to a live store.
+> **v1.1.0** — native GitHub updates. Always verify pricing and checkout on staging before deploying to a live store.
 
 ## Features
 
@@ -19,6 +19,10 @@ Reward shoppers for buying more with quantity thresholds, percentage discounts, 
 2. Download the [installable plugin ZIP](https://github.com/jobayerhossan/jh-woo-dynamic-pricing/releases/latest/download/jh-woo-dynamic-pricing.zip) or run `python3 scripts/package.py`.
 3. In WordPress, open Plugins → Add New → Upload Plugin and upload the ZIP.
 4. Activate WooCommerce and then this plugin. Open WooCommerce → Dynamic Pricing.
+
+## Updates
+
+For v1.0.0, upload the latest release ZIP once and choose **Replace current with uploaded**. Active installations from v1.1.0 onward receive stable GitHub releases through WordPress Plugins / Dashboard Updates. Use the official ZIP and keep the default plugin folder. WordPress handles installation and optional auto-updates; the plugin checks the GitHub release asset SHA-256 digest before updating. No credentials or API token required. GitHub receives update requests from your server; no store or customer data is sent by the updater. See [update guide](docs/updates.md).
 
 ## Quick start
 Create a rule, target all products or a selected collection, choose percentage discounts and add tiers: 3–4 units = 10%, 5–9 = 15%, and 10 or more = 20%. Preview a sample price and quantity, then enable the rule. Verify actual cart and checkout totals before using any rules.
