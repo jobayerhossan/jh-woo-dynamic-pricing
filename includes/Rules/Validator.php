@@ -6,7 +6,10 @@ use InvalidArgumentException;
 /** Normalize untrusted rule data before persistence. */
 final class Validator {
     public static function normalize( array $rule ): array {
-        $name = trim( (string) ( $rule['name'] ?? '' ) );
+        if ( ! is_string( $rule['name'] ?? null ) || ! is_string( $rule['description'] ?? '' ) ) {
+            throw new InvalidArgumentException( 'Invalid rule text.' );
+        }
+        $name = trim( $rule['name'] );
         if ( $name === '' || strlen( $name ) > 200 ) {
             throw new InvalidArgumentException( 'A rule name of 1–200 characters is required.' );
         }
@@ -46,15 +49,20 @@ final class Validator {
         }
         $result = array(
             'name' => $name, 'description' => substr( (string) ( $rule['description'] ?? '' ), 0, 2000 ),
-            'enabled' => filter_var( $rule['enabled'] ?? false, FILTER_VALIDATE_BOOLEAN ),
+            'enabled' => filter_var( $rule['enabled'] ?? false, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE ) ?? false,
             'priority' => self::integer( $rule['priority'] ?? 10, 0, 1000000 ),
             'type' => $type, 'mode' => $mode, 'target' => $target, 'customer' => $customer,
             'start' => $start, 'end' => $end, 'tiers' => $tiers,
         );
+        $target_count = 0;
         foreach ( array( 'products', 'variations', 'categories', 'tags', 'exclude_products', 'exclude_categories' ) as $key ) {
             $ids = $rule[ $key ] ?? array();
-            if ( ! is_array( $ids ) || count( $ids ) > 10000 ) {
+            if ( ! is_array( $ids ) || count( $ids ) > 500 ) {
                 throw new InvalidArgumentException( 'Invalid target list.' );
+            }
+            $target_count += count( $ids );
+            if ( $target_count > 500 ) {
+                throw new InvalidArgumentException( 'A rule may contain at most 500 target and exclusion selections.' );
             }
             $result[ $key ] = array_values( array_unique( array_map( static fn( $id ) => self::integer( $id, 1, PHP_INT_MAX ), $ids ) ) );
         }
@@ -78,6 +86,9 @@ final class Validator {
     }
 
     private static function integer( $value, int $min, int $max ): int {
+        if ( ! is_int( $value ) && ! is_string( $value ) ) {
+            throw new InvalidArgumentException( 'Invalid integer or quantity range.' );
+        }
         $value = filter_var( $value, FILTER_VALIDATE_INT );
         if ( false === $value || $value < $min || $value > $max ) {
             throw new InvalidArgumentException( 'Invalid integer or quantity range.' );

@@ -8,11 +8,24 @@ defined( 'ABSPATH' ) || exit;
 final class Integration {
     private array $originals = array();
     public function register(): void {
+        add_action( 'woocommerce_cart_loaded_from_session', array($this,'restore_session'), 20 );
         add_action( 'woocommerce_before_calculate_totals', array($this,'calculate'), 90 );
         add_filter( 'woocommerce_get_item_data', array($this,'item_data'), 10, 2 );
         add_action( 'woocommerce_cart_totals_before_order_total', array($this,'savings') );
         add_action( 'woocommerce_review_order_before_order_total', array($this,'savings') );
         add_action( 'woocommerce_checkout_create_order_line_item', array($this,'order_item'), 10, 4 );
+    }
+    public function restore_session( \WC_Cart $cart ): void {
+        // Stored totals may predate a scheduled rule, account change or disable action.
+        // Refresh restored carts only when rules exist or previous discounts need removal.
+        if ( $cart->is_empty() ) return;
+        $had_discount = false;
+        foreach ( $cart->get_cart() as $line ) {
+            if ( ! empty( $line['jh_wdp_applied'] ) ) { $had_discount = true; break; }
+        }
+        if ( $had_discount || ( Settings::get()['enabled'] && (new Repository())->all() ) ) {
+            $cart->calculate_totals();
+        }
     }
     public function calculate( \WC_Cart $cart ): void {
         $settings = Settings::get();

@@ -4,11 +4,13 @@ use JH\WooDynamicPricing\Rules\Repository;
 use JH\WooDynamicPricing\Rules\Validator;
 use JH\WooDynamicPricing\Pricing\Engine;
 use JH\WooDynamicPricing\Core\Settings;
+use JH\WooDynamicPricing\Core\OptionStore;
 defined( 'ABSPATH' ) || exit;
 
 final class Screen {
     private Repository $repo;
-    private string $error = '';
+    private string $rules_revision = '';
+    private string $settings_revision = '';
     public function __construct() { $this->repo = new Repository(); }
     public function register(): void {
         add_action('admin_menu',array($this,'menu'));
@@ -34,6 +36,7 @@ final class Screen {
     private function start_form( string $op, string $class='' ): void {
         echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'" class="'.esc_attr($class).'"><input type="hidden" name="action" value="jh_wdp_action"><input type="hidden" name="op" value="'.esc_attr($op).'">';
         wp_nonce_field('jh_wdp_action');
+        echo '<input type="hidden" name="rules_revision" value="'.esc_attr($this->rules_revision).'"><input type="hidden" name="settings_revision" value="'.esc_attr($this->settings_revision).'">';
     }
     private function action( string $op, string $id, string $label ): void {
         $this->start_form($op,'jh-inline');
@@ -53,19 +56,28 @@ final class Screen {
         $op=sanitize_key($post['op']??'');
         $id=sanitize_key($post['id']??'');
         $rules=$this->repo->all();
+        $snapshot=$rules;
+        $settings_snapshot=get_option('jh_wdp_settings',array());
         $tab='rules';
         try {
+            if (in_array($op,array('save','toggle','duplicate','delete','bulk','import','sample'),true) && ($post['rules_revision']??'')!==OptionStore::revision($snapshot)) {
+                throw new \InvalidArgumentException('Rules changed in another session. Reload and try again.');
+            }
+            if (in_array($op,array('settings','reset'),true) && ($post['settings_revision']??'')!==OptionStore::revision($settings_snapshot)) {
+                $tab='settings';
+                throw new \InvalidArgumentException('Settings changed in another session. Reload and try again.');
+            }
             switch ($op) {
                 case 'save':
                     $raw=$post['rule']??array();
-                    if (!is_array($raw)) throw new \InvalidArgumentException('Invalid rule.');
+                    if (!is_array($raw) || '1'!==($post['jh_complete']??'')) throw new \InvalidArgumentException('Invalid rule.');
                     $raw['name']=sanitize_text_field($raw['name']??'');
                     $raw['description']=sanitize_textarea_field($raw['description']??'');
                     $raw['start']=$this->date($raw['start']??'');
                     $raw['end']=$this->date($raw['end']??'');
                     $id=$id?:wp_generate_uuid4();
                     $rules[$id]=Validator::normalize($raw);
-                    if (!$this->repo->save($rules)) throw new \RuntimeException('Unable to save rule.');
+                    if (!$this->repo->save($rules,$snapshot)) throw new \RuntimeException('Unable to save rule.');
                     break;
                 case 'toggle':
                 case 'duplicate':
@@ -76,7 +88,7 @@ final class Screen {
                         $copy=$rules[$id]; $copy['name']=substr($copy['name'],0,190).' (copy)'; $copy['enabled']=false; $rules[wp_generate_uuid4()]=$copy;
                     }
                     if ('delete'===$op) unset($rules[$id]);
-                    if (!$this->repo->save($rules)) throw new \RuntimeException('Unable to update rules.');
+                    if (!$this->repo->save($rules,$snapshot)) throw new \RuntimeException('Unable to update rules.');
                     break;
                 case 'bulk':
                     $bulk=sanitize_key($post['bulk']??'');
@@ -86,12 +98,12 @@ final class Screen {
                         if ('delete'===$bulk) unset($rules[$key]);
                         if (in_array($bulk,array('activate','deactivate'),true)) $rules[$key]['enabled']='activate'===$bulk;
                     }
-                    if (!$this->repo->save($rules)) throw new \RuntimeException('Unable to update rules.');
+                    if (!$this->repo->save($rules,$snapshot)) throw new \RuntimeException('Unable to update rules.');
                     break;
                 case 'settings':
-                    update_option('jh_wdp_settings',Settings::sanitize((array)($post['settings']??array())),false); $tab='settings'; break;
+                    $tab='settings'; if (!OptionStore::save('jh_wdp_settings',Settings::sanitize((array)($post['settings']??array())),$settings_snapshot)) throw new \RuntimeException('Unable to save settings.'); break;
                 case 'reset':
-                    update_option('jh_wdp_settings',Settings::defaults(),false); $tab='settings'; break;
+                    $tab='settings'; if (!OptionStore::save('jh_wdp_settings',Settings::defaults(),$settings_snapshot)) throw new \RuntimeException('Unable to reset settings.'); break;
                 case 'export':
                     nocache_headers(); header('Content-Type: application/json; charset=utf-8'); header('Content-Disposition: attachment; filename="jh-wdp-rules.json"');
                     echo wp_json_encode(array('schema'=>1,'rules'=>$rules),JSON_PRETTY_PRINT); exit;
@@ -120,11 +132,11 @@ final class Screen {
                         if ('create'!==($post['duplicates']??'') && in_array($rule['name'],$names,true)) continue;
                         $rules[wp_generate_uuid4()]=$rule; $names[]=$rule['name'];
                     }
-                    if (!$this->repo->save($rules)) throw new \RuntimeException('Unable to import rules.');
+                    if (!$this->repo->save($rules,$snapshot)) throw new \RuntimeException('Unable to import rules.');
                     delete_transient('jh_wdp_preview_'.get_current_user_id()); break;
                 case 'sample':
                     $rules[wp_generate_uuid4()]=Validator::normalize(array('name'=>'Sample bulk discount','enabled'=>false,'tiers'=>array(array('min'=>3,'max'=>4,'value'=>10),array('min'=>5,'max'=>9,'value'=>15),array('min'=>10,'value'=>20))));
-                    if (!$this->repo->save($rules)) throw new \RuntimeException('Unable to create sample.');
+                    if (!$this->repo->save($rules,$snapshot)) throw new \RuntimeException('Unable to create sample.');
                     break;
                 case 'cache':
                     wp_cache_delete(Repository::KEY,'options'); $tab='tools'; break;
@@ -141,8 +153,9 @@ final class Screen {
     public function search(): void {
         $this->authorize(); check_ajax_referer('jh_wdp_search','nonce');
         $term=sanitize_text_field(wp_unslash($_GET['q']??''));
-        $page=max(1,absint($_GET['p']??1));
-        $kind=sanitize_key($_GET['kind']??'products');
+        $page=min(500,max(1,absint($_GET['p']??1)));
+        $kind=sanitize_key(wp_unslash($_GET['kind']??'products'));
+        if (!in_array($kind,array('products','variations','categories','tags','exclude_products','exclude_categories'),true)) wp_send_json_error(array('message'=>'Invalid search type.'),400);
         $results=array();
         if (in_array($kind,array('categories','exclude_categories','tags'),true)) {
             $terms=get_terms(array('taxonomy'=>'tags'===$kind?'product_tag':'product_cat','search'=>$term,'hide_empty'=>false,'number'=>21,'offset'=>($page-1)*20));
@@ -157,13 +170,15 @@ final class Screen {
         $this->authorize();
         $tab=sanitize_key($_GET['tab']??'overview');
         $tabs=array('overview'=>'Overview','rules'=>'Discount Rules','settings'=>'Settings','tools'=>'Tools','help'=>'Help & About');
-        echo '<div class="wrap jh-wdp"><header class="jh-head"><div class="jh-brand"><span class="jh-logo" aria-hidden="true">JH</span><div><h1>Dynamic Pricing <span class="jh-version">v'.esc_html(JH_WDP_VERSION).'</span></h1><p>Bulk discounts for WooCommerce</p></div></div><div class="jh-head-links"><a href="https://github.com/jobayerhossan/jh-woo-dynamic-pricing/tree/develop/v1.0/docs">Documentation</a><a href="https://github.com/jobayerhossan/jh-woo-dynamic-pricing">GitHub ↗</a></div></header><nav class="jh-tabs" aria-label="Dynamic pricing">';
+        echo '<div class="wrap jh-wdp"><header class="jh-head"><div class="jh-brand"><span class="jh-logo" aria-hidden="true">JH</span><div><h1>Dynamic Pricing <span class="jh-version">v'.esc_html(JH_WDP_VERSION).'</span></h1><p>Bulk discounts for WooCommerce</p></div></div><div class="jh-head-links"><a href="https://github.com/jobayerhossan/jh-woo-dynamic-pricing/tree/main/docs">Documentation</a><a href="https://github.com/jobayerhossan/jh-woo-dynamic-pricing">GitHub ↗</a></div></header><nav class="jh-tabs" aria-label="Dynamic pricing">';
         foreach ($tabs as $k=>$label) echo '<a '.($tab===$k||('editor'===$tab&&'rules'===$k)?'aria-current="page"':'').' href="'.esc_url($this->url($k)).'">'.esc_html($label).'</a>';
         echo '</nav><main class="jh-main">';
         $error=get_transient('jh_wdp_error_'.get_current_user_id());
         if ($error) { echo '<p class="jh-notice error" role="alert">'.esc_html($error).'</p>'; delete_transient('jh_wdp_error_'.get_current_user_id()); }
         elseif (isset($_GET['saved'])) echo '<p class="jh-notice" role="status">Changes saved.</p>';
         $rules=$this->repo->all();
+        $this->rules_revision=OptionStore::revision($rules);
+        $this->settings_revision=OptionStore::revision(get_option('jh_wdp_settings',array()));
         match($tab) {
             'rules'=>$this->rules($rules), 'editor'=>$this->editor($rules), 'settings'=>$this->settings(),
             'tools'=>$this->tools(), 'help'=>$this->help(), default=>$this->overview($rules)
@@ -193,6 +208,7 @@ final class Screen {
         echo '<button class="jh-button secondary">Filter</button></form>';
         // Standalone bulk form, with row checkboxes associated by form ID.
         echo '<form id="jh-bulk" method="post" action="'.esc_url(admin_url('admin-post.php')).'" class="jh-filter"><input type="hidden" name="action" value="jh_wdp_action"><input type="hidden" name="op" value="bulk">'; wp_nonce_field('jh_wdp_action');
+        echo '<input type="hidden" name="rules_revision" value="'.esc_attr($this->rules_revision).'">';
         $this->select('bulk','Bulk actions','',array(''=>'Choose action','activate'=>'Enable','deactivate'=>'Disable','delete'=>'Delete'));
         echo '<button class="jh-button secondary" data-confirm="Apply the selected action to checked rules?">Apply</button></form><div class="jh-table-wrap"><table class="jh-table"><thead><tr><th><span class="screen-reader-text">Select</span></th><th>Rule name</th><th>Type / target</th><th>Tiers</th><th>Priority</th><th>Schedule</th><th>Status</th><th>Actions</th></tr></thead><tbody>';
         foreach(array_slice($rules,($page-1)*15,15,true) as $id=>$r){
@@ -258,7 +274,7 @@ final class Screen {
         echo '</div></section></div><aside><section class="jh-card jh-preview"><span class="jh-kicker">Live pricing preview</span><h3>Simulate a purchase</h3><p>Illustrative single-rule calculation before taxes and coupons.</p>';
         $this->input('preview_price','Example unit price','199','number','min="0" step="0.01"');
         $this->input('preview_qty','Quantity','5','number','min="1" step="1"');
-        echo '<div class="jh-preview-total"><span>Discounted unit price</span><strong id="jh-unit">—</strong><span id="jh-applicable"></span></div><dl><dt>Original unit price</dt><dd id="jh-original">—</dd><dt>Order value</dt><dd id="jh-total">—</dd><dt>Total savings</dt><dd id="jh-savings">—</dd></dl><button class="jh-button jh-full" type="submit">Save discount rule</button><a class="jh-cancel" href="'.esc_url($this->url('rules')).'">Cancel</a></section></aside></div></form>';
+        echo '<div class="jh-preview-total"><span>Discounted unit price</span><strong id="jh-unit">—</strong><span id="jh-applicable"></span></div><dl><dt>Original unit price</dt><dd id="jh-original">—</dd><dt>Order value</dt><dd id="jh-total">—</dd><dt>Total savings</dt><dd id="jh-savings">—</dd></dl><button class="jh-button jh-full" type="submit">Save discount rule</button><a class="jh-cancel" href="'.esc_url($this->url('rules')).'">Cancel</a></section></aside></div><input type="hidden" name="jh_complete" value="1"></form>';
     }
     private function tier_row($i,array $tier): void {
         echo '<div class="jh-tier-row">';
@@ -309,6 +325,6 @@ final class Screen {
         echo '</section><section class="jh-card"><h3>Diagnostics</h3><textarea readonly rows="5" id="jh-diagnostic">'.esc_textarea('Plugin: '.JH_WDP_VERSION."\nWordPress: ".get_bloginfo('version')."\nWooCommerce: ".WC_VERSION."\nPHP: ".PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION."\nRules: ".count($this->repo->all())).'</textarea><button class="jh-button secondary" id="jh-copy" type="button">Copy report</button></section></div>';
     }
     private function help(): void {
-        echo '<section class="jh-card"><h2>Help & About</h2><p>JH Dynamic Pricing & Bulk Discounts for WooCommerce is a free, open-source project by Jobayer Hossan.</p><p>Use <code>[jh_dynamic_pricing]</code> to insert a pricing table in a product context.</p><p>Lower priority numbers are evaluated first; only one discount applies to each line. The optional best-price mode chooses the lowest unit price.</p><p><strong>Pre-release:</strong> WooCommerce runtime compatibility is still under review. Do not use on production stores.</p><a href="https://github.com/jobayerhossan/jh-woo-dynamic-pricing">Read source and documentation</a></section>';
+        echo '<section class="jh-card"><h2>Help & About</h2><p>JH Dynamic Pricing & Bulk Discounts for WooCommerce is a free, open-source project by Jobayer Hossan.</p><p>Use <code>[jh_dynamic_pricing]</code> to insert a pricing table in a product context.</p><p>Lower priority numbers are evaluated first; only one discount applies to each line. The optional best-price mode chooses the lowest unit price.</p><p>Test changes on a staging store before using new discount rules in production. For tested versions and known limitations, see the compatibility guide.</p><a href="https://github.com/jobayerhossan/jh-woo-dynamic-pricing">Read source and documentation</a></section>';
     }
 }

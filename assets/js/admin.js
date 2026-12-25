@@ -10,9 +10,13 @@
     if (editor) {
         const tiers = editor.querySelector('#jh-tiers');
         const field = name => editor.elements.namedItem(name);
-        const money = value => new Intl.NumberFormat(undefined, {style:'currency', currency:jhWdp.currency, minimumFractionDigits:jhWdp.precision, maximumFractionDigits:jhWdp.precision}).format(value);
+        const precision = Math.max(0, Math.min(20, Number(jhWdp.precision) || 0));
+        const money = value => {
+            try { return new Intl.NumberFormat(undefined, {style:'currency', currency:jhWdp.currency, minimumFractionDigits:precision, maximumFractionDigits:precision}).format(value); }
+            catch { return jhWdp.currency + ' ' + value.toFixed(precision); }
+        };
         let index = tiers.children.length, dirty = false;
-        const round = number => Math.round((number + Number.EPSILON) * 10 ** jhWdp.precision) / 10 ** jhWdp.precision;
+        const round = number => Math.round((number + Number.EPSILON) * 10 ** precision) / 10 ** precision;
         function update() {
             const type = field('rule[type]').value;
             const rows = [...tiers.querySelectorAll('.jh-tier-row')].map(row => {
@@ -21,6 +25,8 @@
             }).sort((a,b)=>a.min-b.min);
             let error = '';
             if (!rows.length) error='Add at least one pricing tier.';
+            if (rows.length > 100) error='Maximum 100 tiers per rule.';
+            if (editor.querySelectorAll('.jh-selected input[type=hidden]').length > 500) error='Maximum 500 selections per rule.';
             rows.forEach((r,i) => {
                 if (r.empty || !Number.isInteger(r.min) || r.min<1 || (!Number.isInteger(r.max) && r.max!==Infinity) || r.max<r.min || !Number.isFinite(r.value) || r.value<0 || (type==='percent'&&r.value>100)) error='Enter valid quantities and discount values.';
                 if (i && rows[i-1].max >= r.min) error='Pricing tiers cannot overlap.';
@@ -48,6 +54,7 @@
         editor.addEventListener('submit',e=>{if(!update()){e.preventDefault();editor.querySelector('#jh-tier-error').scrollIntoView({block:'center'});}else dirty=false;});
         window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
         editor.querySelector('#jh-add-tier').addEventListener('click',()=>{
+            if (tiers.children.length >= 100) { window.alert('Maximum 100 tiers per rule.'); return; }
             const row=document.createElement('div'); row.className='jh-tier-row';
             [['min','Min qty'],['max','Max qty'],['value','Value']].forEach(([key,label])=>{
                 const l=document.createElement('label'); l.textContent=label;
@@ -60,6 +67,7 @@
             const input=picker.querySelector('.jh-search'), results=picker.querySelector('.jh-results'), selected=picker.querySelector('.jh-selected');
             let timer, controller, page=1;
             function chip(item) {
+                if (editor.querySelectorAll('.jh-selected input[type=hidden]').length >= 500) { window.alert('Maximum 500 selections per rule.'); return; }
                 if([...selected.children].some(n=>n.dataset.id===String(item.id))) return;
                 const button=document.createElement('button');button.type='button';button.className='jh-chip';button.dataset.id=item.id;button.textContent=item.name+' ×';button.setAttribute('aria-label','Remove '+item.name);
                 const hidden=document.createElement('input');hidden.type='hidden';hidden.name='rule['+picker.dataset.kind+'][]';hidden.value=item.id;button.append(hidden);selected.append(button);dirty=true;

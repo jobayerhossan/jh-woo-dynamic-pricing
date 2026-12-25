@@ -12,6 +12,25 @@ final class Display {
         add_shortcode('jh_dynamic_pricing',array($this,'shortcode'));
         add_filter('woocommerce_available_variation',array($this,'variation'),10,3);
         add_action('wp_enqueue_scripts', array($this,'assets'));
+        add_action('init', array($this,'register_block'));
+    }
+    public function register_block(): void {
+        wp_register_script('jh-wdp-block',plugins_url('assets/js/block.js',JH_WDP_FILE),array('wp-blocks','wp-element','wp-block-editor','wp-i18n'),JH_WDP_VERSION,true);
+        wp_set_script_translations('jh-wdp-block','jh-woo-dynamic-pricing');
+        register_block_type('jh-wdp/pricing-table',array(
+            'api_version'=>3,
+            'editor_script'=>'jh-wdp-block',
+            'render_callback'=>array($this,'render_block'),
+            'uses_context'=>array('postId','postType'),
+            'supports'=>array('html'=>false),
+        ));
+    }
+    public function render_block(array $attributes, string $content, \WP_Block $block): string {
+        $id=(int)($block->context['postId']??get_the_ID());
+        $product=$id?wc_get_product($id):false;
+        if (!$product instanceof \WC_Product) return '';
+        $this->enqueue();
+        return $this->html($product);
     }
     public function assets(): void {
         if ( is_product() ) $this->enqueue();
@@ -22,6 +41,7 @@ final class Display {
     }
     public function shortcode(): string {
         global $product;
+        if (!$product instanceof \WC_Product) { $product=wc_get_product(get_the_ID()); }
         if (!$product instanceof \WC_Product) return '';
         $this->enqueue();
         return $this->html($product);
@@ -32,7 +52,7 @@ final class Display {
         return $data;
     }
     private function html( \WC_Product $product ): string {
-        if ($product->is_type('variable')) return '<div class="jh-wdp-variation" aria-live="polite"></div>';
+        if ($product->is_type('variable')) return '<div class="jh-wdp-variation" data-product-id="'.esc_attr($product->get_id()).'" aria-live="polite"></div>';
         return $this->table($product);
     }
     private function table( \WC_Product $product ): string {
@@ -43,13 +63,13 @@ final class Display {
         if (!$eligible) return '';
         // Show each candidate rule separately rather than falsely promising one rule wins at every tier.
         uasort($eligible,static fn($a,$b)=>$a['priority']<=>$b['priority']);
-        $html='<section class="jh-wdp-tiers '.esc_attr($s['compact']?'jh-wdp-compact':'').'" style="--jh-wdp-accent:'.esc_attr($s['accent']).'"><h3>'.esc_html($s['heading']).'</h3>';
+        $html='<section data-product-id="'.esc_attr($product->get_parent_id()?:$product->get_id()).'" class="jh-wdp-tiers '.esc_attr($s['compact']?'jh-wdp-compact':'').'" style="--jh-wdp-accent:'.esc_attr($s['accent']).'"><h3>'.esc_html($s['heading']).'</h3>';
         foreach ($eligible as $rule) {
             $estimated=count($eligible)>1 || in_array($rule['mode'],array('parent','rule'),true) || 'skip'===$s['coupons'];
             $html.='<div class="jh-wdp-rule">';
             if ($estimated) $html.='<p class="jh-wdp-estimate">'.esc_html__('Estimated pricing — final eligibility is determined in your cart.','jh-woo-dynamic-pricing').'</p>';
             $cards='cards'===$s['style'];
-            $html.=$cards?'<div class="jh-wdp-cards">':'<table><thead><tr><th>'.esc_html__('Quantity','jh-woo-dynamic-pricing').'</th><th>'.esc_html__('Unit price','jh-woo-dynamic-pricing').'</th>'.($s['discount_column']?'<th>'.esc_html__('Discount','jh-woo-dynamic-pricing').'</th>':'').'</tr></thead><tbody>';
+            $html.=$cards?'<div class="jh-wdp-cards">':'<table><thead><tr><th scope="col">'.esc_html__('Quantity','jh-woo-dynamic-pricing').'</th><th scope="col">'.esc_html__('Unit price','jh-woo-dynamic-pricing').'</th>'.($s['discount_column']?'<th scope="col">'.esc_html__('Discount','jh-woo-dynamic-pricing').'</th>':'').'</tr></thead><tbody>';
             $display_tiers=array(); $next=1;
             foreach ($rule['tiers'] as $tier) {
                 if ($tier['min']>$next) $display_tiers[]=array('min'=>$next,'max'=>$tier['min']-1,'value'=>0,'regular'=>true);

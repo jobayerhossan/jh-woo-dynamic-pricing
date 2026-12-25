@@ -31,3 +31,26 @@ $r['start']=0; $r['end']=0; $r['customer']='logged';
 eq(Engine::calculate(array('a'=>$r),array('line'=>$item+array('quantity'=>3)),$c,100),array());
 try { Validator::normalize(array('name'=>'Bad','tiers'=>array(array('min'=>3,'max'=>5,'value'=>10),array('min'=>5,'value'=>10)))); throw new RuntimeException('Overlap accepted'); } catch ( InvalidArgumentException $e ) {}
 echo "Engine tests passed\n";
+
+// Release regression cases: role/schedule/target matching and malformed imports.
+$rule = Validator::normalize(array('name'=>'Role offer','enabled'=>true,'customer'=>'roles','roles'=>array('customer'),'target'=>'tags','tags'=>array(5),'start'=>100,'end'=>200,'tiers'=>array(array('min'=>2,'value'=>25))));
+$eligible = array('product'=>1,'variation'=>11,'categories'=>array(2),'tags'=>array(5),'eligible'=>true,'base'=>99.99,'quantity'=>2);
+eq(Engine::calculate(array('a'=>$rule),array('line'=>$eligible),array('logged'=>false,'roles'=>array()),100),array());
+eq(Engine::calculate(array('a'=>$rule),array('line'=>$eligible),array('logged'=>true,'roles'=>array('subscriber')),100),array());
+eq(Engine::calculate(array('a'=>$rule),array('line'=>$eligible),array('logged'=>true,'roles'=>array('customer')),100)['line']['price'],74.99);
+eq(Engine::calculate(array('a'=>$rule),array('line'=>$eligible),array('logged'=>true,'roles'=>array('customer')),200),array());
+eq(Engine::price(100,'percent',100),0.0);
+eq(Engine::price(12.345,'percent',10,3),11.111);
+eq(Engine::price(99,'percent',15,0),84.0);
+foreach (array(
+    array('name'=>array('invalid')),
+    array('name'=>'Bad','tiers'=>array(array('min'=>true,'value'=>10))),
+    array('name'=>'Bad','tiers'=>array(array('min'=>1,'value'=>101))),
+    array('name'=>'Bad','tiers'=>array(array('min'=>1,'value'=>INF))),
+    array('name'=>'Bad','tiers'=>array(array('min'=>1,'value'=>-1))),
+    array('name'=>'Bad','target'=>'products','products'=>array(1.5),'tiers'=>array(array('min'=>1,'value'=>10))),
+    array('name'=>'Bad','products'=>range(1,501),'tiers'=>array(array('min'=>1,'value'=>10))),
+) as $bad) {
+    try { Validator::normalize($bad); throw new RuntimeException('Malformed rule accepted'); } catch (InvalidArgumentException $e) {}
+}
+echo "Release regression tests passed\n";
