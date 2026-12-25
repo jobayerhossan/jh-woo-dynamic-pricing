@@ -3,6 +3,8 @@ namespace JH\WooDynamicPricing\Core;
 defined( 'ABSPATH' ) || exit;
 final class Plugin {
     public static function boot(): void {
-        // Integration services are registered in subsequent development phases.
+        (new \JH\WooDynamicPricing\Cart\Integration())->register();
+        (new \JH\WooDynamicPricing\Admin\Screen())->register();
+        (new \JH\WooDynamicPricing\Frontend\Display())->register();
     }
 }

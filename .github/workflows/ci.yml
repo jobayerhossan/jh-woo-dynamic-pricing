@@ -1,0 +1,27 @@
+name: Preview checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ['8.2','8.3','8.4']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+      - run: find . -name '*.php' -print0 | xargs -0 -n1 php -l
+      - run: php tests/engine.php
+      - run: node --check assets/js/admin.js && node --check assets/js/frontend.js
+      - run: python3 scripts/package.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plugin-preview-php-${{ matrix.php }}
+          path: dist/

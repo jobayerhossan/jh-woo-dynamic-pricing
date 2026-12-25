@@ -9,10 +9,11 @@ function eq( $actual, $expected ): void {
 $r = Validator::normalize( array( 'name'=>'Bulk', 'enabled'=>true, 'tiers'=>array( array('min'=>3,'max'=>4,'value'=>10),array('min'=>5,'max'=>9,'value'=>15),array('min'=>10,'max'=>'','value'=>20) ) ) );
 $item = array('product'=>1,'variation'=>0,'categories'=>array(2),'tags'=>array(),'eligible'=>true,'base'=>199.0);
 $c = array('logged'=>false,'roles'=>array());
-foreach ( array(1=>199.0, 2=>199.0, 3=>179.1, 4=>179.1, 5=>169.15, 9=>169.15, 10=>159.2, 2=>199.0) as $qty=>$price ) {
+foreach ( array(1=>199.0, 2=>199.0, 3=>179.1, 4=>179.1, 5=>169.15, 9=>169.15, 10=>159.2) as $qty=>$price ) {
     $x=Engine::calculate(array('a'=>$r),array('line'=>$item+array('quantity'=>$qty)),$c,100);
     eq($x['line']['price']??199.0,$price);
 }
+eq(Engine::calculate(array('a'=>$r),array('line'=>$item+array('quantity'=>2)),$c,100),array());
 eq(Engine::price(10,'amount',20),0.0);
 eq(Engine::price(10,'price',15),10.0);
 eq(Engine::price(10,'price',7),7.0);
