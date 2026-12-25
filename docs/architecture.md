@@ -1,0 +1,4 @@
+# Architecture
+Namespace: JH\\WooDynamicPricing. A pure PHP pricing engine accepts normalized rules, trusted prices and cart context; WordPress adapters handle storage, user restrictions, WooCommerce products and rendering. No client prices are authoritative.
+Rules are stored in one non-autoloaded option for bounded small/medium rule sets, with per-request reads cached by WordPress. This avoids product-catalog scans; cart calculations use only current line items and active rules. Reevaluate the storage choice after benchmarking large rule sets. Priorities: lower integer wins, then stable rule ID; only candidates with a matching tier compete. Fixed unit price is capped at the base price, so discounts never increase prices.
+Proposed testing baseline: PHP 8.2+, WordPress 6.8+, WooCommerce 10+. These are development targets, not verified compatibility claims. Current WooCommerce hosting recommendations favor PHP 8.3+; test 8.2–8.4 before declaring support.
