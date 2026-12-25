@@ -22,7 +22,7 @@ jobs:
       - run: for f in assets/js/*.js; do node --check "$f"; done
       - if: github.ref_type == 'tag'
         run: |
-          - run: test "v$(sed -n 's/^ \* Version: //p' jh-woo-dynamic-pricing.php)" = "$GITHUB_REF_NAME"
+          test "v$(sed -n 's/^ \* Version: //p' jh-woo-dynamic-pricing.php)" = "$GITHUB_REF_NAME"
       - run: python3 scripts/package.py && cd dist && sha256sum -c jh-woo-dynamic-pricing.zip.sha256 && unzip -t jh-woo-dynamic-pricing.zip
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
