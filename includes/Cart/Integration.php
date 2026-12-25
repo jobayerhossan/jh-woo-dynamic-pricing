@@ -50,7 +50,19 @@ final class Integration {
     public function item_data( array $data, array $line ): array {
         if ( ! Settings::get()['cart_info'] || empty($line['jh_wdp_applied']) ) return $data;
         $r=$line['jh_wdp_applied'];
-        $data[]=array('key'=>__('Bulk pricing','jh-woo-dynamic-pricing'),'value'=>sprintf( __('%s (per unit)','jh-woo-dynamic-pricing'), wp_strip_all_tags(wc_price($r['price'])) ));
+        $product=$line['data'];
+        $inclusive=WC()->cart && WC()->cart->display_prices_including_tax();
+        $display=static function (float $price, int $qty=1) use ($product,$inclusive): float {
+            $args=array('price'=>$price,'qty'=>$qty);
+            return (float) ($inclusive?wc_get_price_including_tax($product,$args):wc_get_price_excluding_tax($product,$args));
+        };
+        $plain=static fn(float $price): string => html_entity_decode(wp_strip_all_tags(wc_price($price)),ENT_QUOTES,'UTF-8');
+        $data[]=array('key'=>__('Bulk pricing','jh-woo-dynamic-pricing'),'value'=>sprintf( __('%1$s → %2$s per unit','jh-woo-dynamic-pricing'),$plain($display($r['base'])),$plain($display($r['price'])) ));
+        if (Settings::get()['cart_savings']) {
+            $qty=(int)$line['quantity'];
+            $savings=max(0,$display($r['base'],$qty)-$display($r['price'],$qty));
+            $data[]=array('key'=>__('Bulk savings','jh-woo-dynamic-pricing'),'value'=>$plain($savings));
+        }
         return $data;
     }
     public function savings(): void {
