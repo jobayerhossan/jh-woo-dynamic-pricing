@@ -18,7 +18,7 @@ jobs:
           php-version: ${{ matrix.php }}
           coverage: none
       - run: find includes tests -name '*.php' -print0 | xargs -0 -n1 php -l && php -l jh-woo-dynamic-pricing.php && php -l uninstall.php
-      - run: php tests/engine.php && php tests/benchmark.php
+      - run: php tests/engine.php && php tests/updater.php && php tests/benchmark.php
       - run: for f in assets/js/*.js; do node --check "$f"; done
       - if: github.ref_type == 'tag'
         run: |
