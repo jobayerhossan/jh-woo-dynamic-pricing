@@ -4,16 +4,18 @@
 
 Reward shoppers for buying more with quantity thresholds, percentage discounts, fixed amount discounts, or fixed unit prices.
 
-> Development preview (0.1.0). Do not install on a production store. No stable release or WooCommerce compatibility declaration has been approved yet.
+> Development preview (0.1.0). Test on an isolated store only. Real WooCommerce smoke tests have passed; no stable release or formal compatibility declaration has been approved yet.
 
 ## Features under development
+
+[![License: GPL-2.0-or-later](https://img.shields.io/badge/license-GPL--2.0--or--later-green)](LICENSE) [![Preview checks](https://github.com/jobayerhossan/jh-woo-dynamic-pricing/actions/workflows/ci.yml/badge.svg?branch=develop/v1.0)](https://github.com/jobayerhossan/jh-woo-dynamic-pricing/actions/workflows/ci.yml)
 - Multiple quantity tiers, priority or best-price conflict resolution, product/category/tag/variation targeting and exclusions.
 - Customer role restrictions, guest and logged-in eligibility, scheduled rules.
 - Responsive WooCommerce admin with rule builder, pricing simulator, and import/export.
 - Product pricing tables and cards, server-side cart pricing, order metadata.
 
 ## Installation for testing
-1. Use an isolated WordPress/WooCommerce test store. Target PHP 8.2+, WordPress 6.8+ and WooCommerce 10+; these targets are pending runtime verification.
+1. Use an isolated WordPress/WooCommerce test store. Target PHP 8.2+, WordPress 6.8+ and WooCommerce 10+; minimums pending verification. Runtime tested on WP 7.2 and WooCommerce 11.4.1.
 2. Download a development ZIP produced by CI or run `python3 scripts/package.py`.
 3. In WordPress, open Plugins → Add New → Upload Plugin and upload the ZIP.
 4. Activate WooCommerce and then this plugin. Open WooCommerce → Dynamic Pricing.
@@ -28,6 +30,14 @@ Create a rule, target all products or a selected collection, choose percentage d
 | 5–9 | 15% | $169.15 |
 | 10+ | 20% | $159.20 |
 
+## Actual screenshots
+
+![Dynamic pricing dashboard](docs/screenshots/01-overview.png)
+
+![Live pricing simulator](docs/screenshots/08-pricing-simulator.png)
+
+[See all screenshots](docs/screenshots/) — captured on the fictional WooCommerce test store.
+
 ## Documentation
 - [User guide](docs/user-guide.md)
 - [Architecture](docs/architecture.md)
@@ -39,7 +49,7 @@ Create a rule, target all products or a selected collection, choose percentage d
 ## FAQ
 **Is there a paid version?** No. The code is GPL-2.0-or-later and requires no account or external service.
 
-**Can I use it with Blocks Checkout?** The implementation uses server-side WooCommerce cart hooks, but actual block checkout and Store API behavior still require integration testing. No compatibility declaration has been made.
+**Can I use it with Blocks Checkout?** The implementation uses server-side WooCommerce cart hooks, but Block cart and checkout rendering plus a guest Store API checkout were verified on WooCommerce 11.4.1; additional integration tests remain. No formal compatibility declaration has been made.
 
 **Do rules stack?** No. A winning rule is selected for each cart line. Coupon behavior is independently configurable.
 

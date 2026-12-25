@@ -1,0 +1,26 @@
+<?php
+if (!defined('WP_CLI') || !WP_CLI || get_bloginfo('name')!=='JH Pricing Test Store') throw new RuntimeException('Isolated test store required.');
+use JH\WooDynamicPricing\Core\Settings;
+use JH\WooDynamicPricing\Rules\Repository;
+wp_set_current_user(0);
+WC()->initialize_session(); WC()->initialize_cart(); WC()->cart->empty_cart();
+$s=Settings::defaults(); $s['coupons']='skip'; update_option('jh_wdp_settings',$s,false);
+$p=wc_get_product(10); if(!$p) throw new RuntimeException('Expected demo product 10.');
+$c=new WC_Coupon(); $c->set_code('qa-'.wp_generate_password(8,false,false)); $c->set_discount_type('fixed_cart'); $c->set_amount(10); $c->save();
+$key=WC()->cart->add_to_cart(10,3); WC()->cart->calculate_totals();
+$unit=static fn()=> (float)WC()->cart->get_cart_item($key)['data']->get_price();
+if(abs($unit()-179.1)>0.01) throw new RuntimeException('Before coupon price incorrect.');
+WC()->cart->apply_coupon($c->get_code()); WC()->cart->calculate_totals();
+if(abs($unit()-199)>0.01) throw new RuntimeException('Coupon skip policy failed.');
+$s['coupons']='stack'; update_option('jh_wdp_settings',$s,false); WC()->cart->calculate_totals();
+if(abs($unit()-179.1)>0.01) throw new RuntimeException('Coupon stack policy failed.');
+WC()->cart->remove_coupon($c->get_code()); WC()->cart->calculate_totals();
+$s['sale']='skip'; update_option('jh_wdp_settings',$s,false);
+$p->set_sale_price('180'); $p->set_price('180'); $p->save(); WC()->cart->empty_cart();
+$key=WC()->cart->add_to_cart(10,3); WC()->cart->calculate_totals();
+if(abs($unit()-180)>0.01) throw new RuntimeException('Sale skip policy failed.');
+$s['sale']='current'; update_option('jh_wdp_settings',$s,false); WC()->cart->calculate_totals();
+if(abs($unit()-162)>0.01) throw new RuntimeException('Sale discount policy failed.');
+$p->set_sale_price(''); $p->set_price('199'); $p->save(); WC()->cart->empty_cart();
+update_option('jh_wdp_settings',Settings::defaults(),false);
+WP_CLI::success('Coupon skip/stack and sale skip/current policies passed.');
